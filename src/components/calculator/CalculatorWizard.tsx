@@ -265,14 +265,15 @@ export function CalculatorWizard({ initialData, onClearInitialData }: { initialD
     const importDutyAmount = (formData.cifValue * formData.importDutyRate) / 100;
     const exciseDutyAmount = (formData.cifValue * formData.exciseDutyRate) / 100;
     const sstBase = formData.cifValue + importDutyAmount + exciseDutyAmount;
-    const sstAmount = (sstBase * formData.sstRate) / 100;
-    const totalLandedCost = formData.cifValue + importDutyAmount + sstAmount + exciseDutyAmount;
+    const totalTaxAmount = importDutyAmount + exciseDutyAmount + sstAmount;
+    const totalLandedCost = formData.cifValue + totalTaxAmount;
 
     const data = {
       ...formData,
       importDutyAmount,
       exciseDutyAmount,
       sstAmount,
+      totalTaxAmount,
       totalLandedCost,
       userId: user?.uid,
       createdAt: serverTimestamp(),
@@ -301,7 +302,11 @@ export function CalculatorWizard({ initialData, onClearInitialData }: { initialD
     if (user) {
       const path = "calculations";
       try {
-        await addDoc(collection(db, path), data);
+        await addDoc(collection(db, path), {
+          ...data,
+          userId: user.uid,
+          savedAt: serverTimestamp()
+        });
       } catch (e) {
         handleFirestoreError(e, OperationType.WRITE, path);
       }
@@ -322,6 +327,7 @@ export function CalculatorWizard({ initialData, onClearInitialData }: { initialD
     try {
       await addDoc(collection(db, path), {
         ...results,
+        userId: user.uid,
         saveType: 'manual',
         savedAt: serverTimestamp()
       });

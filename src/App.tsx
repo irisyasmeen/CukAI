@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { Dashboard } from "./components/dashboard/Dashboard";
 import { CalculatorWizard } from "./components/calculator/CalculatorWizard";
+import { CalculationHistory, CalculationDetail } from "./components/calculator/CalculationHistory";
 import { Scanner } from "./components/Scanner";
 import { ChatAssistant } from "./components/ChatAssistant";
 import { Toaster } from "./components/ui/sonner";
@@ -13,22 +14,28 @@ import {
   User as UserIcon,
   Globe,
   Settings,
-  Bell
+  Bell,
+  History
 } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "./components/ui/avatar";
 import { motion, AnimatePresence } from "motion/react";
 
-type Tab = "dashboard" | "calculator" | "scanner";
+type Tab = "dashboard" | "calculator" | "scanner" | "history";
 
 function AppContent() {
   const { user, profile, loading, login, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab>("dashboard");
   const [importData, setImportData] = useState<any>(null);
+  const [selectedHistory, setSelectedHistory] = useState<any>(null);
 
   const handleImport = (data: any) => {
     setImportData(data);
     setActiveTab("calculator");
+  };
+
+  const handleSelectHistory = (record: any) => {
+    setSelectedHistory(record);
   };
 
   if (loading) {
@@ -137,6 +144,12 @@ function AppContent() {
               label="Calculations"
             />
             <NavButton 
+              active={activeTab === "history"} 
+              onClick={() => setActiveTab("history")} 
+              icon={<History className="w-5 h-5" />}
+              label="History"
+            />
+            <NavButton 
               active={activeTab === "scanner"} 
               onClick={() => setActiveTab("scanner")} 
               icon={<Camera className="w-5 h-5" />}
@@ -167,6 +180,13 @@ function AppContent() {
               onClearInitialData={() => setImportData(null)} 
             />
           )}
+          {activeTab === "history" && (
+            selectedHistory ? (
+              <CalculationDetail record={selectedHistory} onBack={() => setSelectedHistory(null)} />
+            ) : (
+              <CalculationHistory onSelect={handleSelectHistory} />
+            )
+          )}
           {activeTab === "scanner" && <Scanner onImport={handleImport} />}
         </main>
       </div>
@@ -183,6 +203,10 @@ function AppContent() {
          <button onClick={() => setActiveTab("calculator")} className={`flex flex-col items-center gap-1 ${activeTab === 'calculator' ? 'text-teal-400' : 'text-slate-400'}`}>
             <Calculator className="h-5 w-5" />
             <span className="text-[10px] font-bold uppercase">Calc</span>
+         </button>
+         <button onClick={() => setActiveTab("history")} className={`flex flex-col items-center gap-1 ${activeTab === 'history' ? 'text-teal-400' : 'text-slate-400'}`}>
+            <History className="h-5 w-5" />
+            <span className="text-[10px] font-bold uppercase">History</span>
          </button>
          <button onClick={() => setActiveTab("scanner")} className={`flex flex-col items-center gap-1 ${activeTab === 'scanner' ? 'text-teal-400' : 'text-slate-400'}`}>
             <Camera className="h-5 w-5" />

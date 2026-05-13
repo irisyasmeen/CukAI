@@ -46,10 +46,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setLoading(false);
         } catch (error) {
           console.error("Firestore auth error:", error);
-          // We wrap the error handler in another try-catch or just log it
-          // to ensure setLoading(false) is always reached.
           setLoading(false);
-          handleFirestoreError(error, OperationType.GET, path);
+          // Just log it during startup instead of throwing to avoid blank screen
+          try {
+            handleFirestoreError(error, OperationType.GET, path);
+          } catch (e) {
+            console.error("Suppressed handleFirestoreError throw:", e);
+          }
         }
       } else {
         setProfile(null);
