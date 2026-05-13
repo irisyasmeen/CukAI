@@ -1,0 +1,6 @@
+{
+  "name": "Malaysia Import Duty & SST Calculator",
+  "description": "Modern AI-powered calculator for Malaysian importers, SMEs, and logistics professionals to simplify customs tax calculations, HS code search, and compliance alerts.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["AI Assistant", "OCR Scanner", "Customs Calculation"]
+}

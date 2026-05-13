@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "Calculation": {
+      "title": "Tax Calculation",
+      "description": "Details of an import duty and SST calculation",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID of the user who performed the calculation" },
+        "productName": { "type": "string", "description": "Name or description of the product" },
+        "hsCode": { "type": "string", "description": "Malaysian HS Code" },
+        "cifValue": { "type": "number", "description": "Cost, Insurance, and Freight value in MYR" },
+        "countryOrigin": { "type": "string", "description": "Country of origin" },
+        "importDutyRate": { "type": "number", "description": "Import duty percentage rate" },
+        "importDutyAmount": { "type": "number", "description": "Calculated import duty amount" },
+        "sstRate": { "type": "number", "description": "SST percentage rate" },
+        "sstAmount": { "type": "number", "description": "Calculated SST amount" },
+        "exciseDutyRate": { "type": "number", "description": "Excise duty percentage rate" },
+        "exciseDutyAmount": { "type": "number", "description": "Calculated excise duty amount" },
+        "totalLandedCost": { "type": "number", "description": "Total landed cost including taxes" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of calculation" }
+      },
+      "required": ["userId", "productName", "hsCode", "cifValue", "totalLandedCost", "createdAt"]
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "User account information",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "A message in a chat session",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "calculations/{calcId}": {
+      "schema": "Calculation",
+      "description": "Stored calculations"
+    },
+    "users/{userId}/chats/{chatId}/messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "AI assistant chat history"
+    }
+  }
+}
