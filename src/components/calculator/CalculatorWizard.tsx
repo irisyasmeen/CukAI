@@ -265,6 +265,7 @@ export function CalculatorWizard({ initialData, onClearInitialData }: { initialD
     const importDutyAmount = (formData.cifValue * formData.importDutyRate) / 100;
     const exciseDutyAmount = (formData.cifValue * formData.exciseDutyRate) / 100;
     const sstBase = formData.cifValue + importDutyAmount + exciseDutyAmount;
+    const sstAmount = (sstBase * formData.sstRate) / 100;
     const totalTaxAmount = importDutyAmount + exciseDutyAmount + sstAmount;
     const totalLandedCost = formData.cifValue + totalTaxAmount;
 
@@ -276,6 +277,7 @@ export function CalculatorWizard({ initialData, onClearInitialData }: { initialD
       totalTaxAmount,
       totalLandedCost,
       userId: user?.uid,
+      saveType: 'auto',
       createdAt: serverTimestamp(),
     };
 
@@ -302,11 +304,7 @@ export function CalculatorWizard({ initialData, onClearInitialData }: { initialD
     if (user) {
       const path = "calculations";
       try {
-        await addDoc(collection(db, path), {
-          ...data,
-          userId: user.uid,
-          savedAt: serverTimestamp()
-        });
+        await addDoc(collection(db, path), data);
       } catch (e) {
         handleFirestoreError(e, OperationType.WRITE, path);
       }
@@ -327,9 +325,8 @@ export function CalculatorWizard({ initialData, onClearInitialData }: { initialD
     try {
       await addDoc(collection(db, path), {
         ...results,
-        userId: user.uid,
         saveType: 'manual',
-        savedAt: serverTimestamp()
+        createdAt: serverTimestamp()
       });
       setIsSaved(true);
       toast.success("Calculation saved to history");
@@ -538,16 +535,34 @@ export function CalculatorWizard({ initialData, onClearInitialData }: { initialD
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                   <div className="space-y-3">
                     <Label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Import Duty (%)</Label>
-                    <Input
-                      type="number"
-                      value={formData.importDutyRate}
-                      onChange={(e) => setFormData({ ...formData, importDutyRate: Number(e.target.value) })}
-                      className="h-14 bg-white/5 border-white/10 rounded-2xl text-white focus:ring-teal-400/50 text-xl font-mono px-6 transition-all"
-                    />
+                    <div className="relative">
+                      <Input
+                        type="number"
+                        value={formData.importDutyRate}
+                        onChange={(e) => setFormData({ ...formData, importDutyRate: Number(e.target.value) })}
+                        className={`h-14 bg-white/5 rounded-2xl text-white focus:ring-teal-400/50 text-xl font-mono px-6 transition-all ${
+                          formData.isExemptApplied ? "border-teal-500/40 text-teal-400" : "border-white/10"
+                        }`}
+                      />
+                      {formData.isExemptApplied && <ShieldCheck className="absolute right-12 top-1/2 -translate-y-1/2 h-4 w-4 text-teal-400 animate-pulse" />}
+                      <span className={`absolute right-4 top-1/2 -translate-y-1/2 font-bold ${formData.isExemptApplied ? "text-teal-500" : "text-slate-500"}`}>%</span>
+                    </div>
                   </div>
                   <div className="space-y-3">
                     <Label className="text-xs font-bold text-slate-400 uppercase tracking-widest">SST (%)</Label>
-                     <Select value={String(formData.sstRate)} onValueChange={(val) => setFormData({...formData, sstRate: Number(val)})}>
+                    {formData.isExemptApplied ? (
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          value={formData.sstRate}
+                          onChange={(e) => setFormData({ ...formData, sstRate: Number(e.target.value) })}
+                          className="h-14 bg-white/5 border-teal-500/40 rounded-2xl text-teal-400 focus:ring-teal-400/50 text-xl font-mono px-6 transition-all"
+                        />
+                         <ShieldCheck className="absolute right-12 top-1/2 -translate-y-1/2 h-4 w-4 text-teal-400 animate-pulse" />
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-teal-500 font-bold">%</span>
+                      </div>
+                    ) : (
+                      <Select value={String(formData.sstRate)} onValueChange={(val) => setFormData({...formData, sstRate: Number(val)})}>
                         <SelectTrigger className="h-14 bg-white/5 border-white/10 rounded-2xl text-white focus:ring-teal-400/50 px-6 font-bold">
                           <SelectValue />
                         </SelectTrigger>
@@ -557,6 +572,7 @@ export function CalculatorWizard({ initialData, onClearInitialData }: { initialD
                           <SelectItem value="10" className="font-bold">10% SST</SelectItem>
                         </SelectContent>
                       </Select>
+                    )}
                   </div>
                    <div className="space-y-3">
                     <Label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Excise Duty (%)</Label>
@@ -579,6 +595,7 @@ export function CalculatorWizard({ initialData, onClearInitialData }: { initialD
                       placeholder="Enter Certificate Number (e.g. MIDA/2024/001)"
                       value={formData.exemptionNumber}
                       onChange={(e) => setFormData({ ...formData, exemptionNumber: e.target.value })}
+                      onKeyDown={(e) => e.key === "Enter" && handleVerifyExemption()}
                       className="h-12 bg-white/5 border-white/10 rounded-xl text-white text-sm px-4"
                     />
                     <Button 
@@ -595,10 +612,30 @@ export function CalculatorWizard({ initialData, onClearInitialData }: { initialD
                     </Button>
                   </div>
                   {formData.isExemptApplied && (
-                    <div className="flex items-center gap-2 text-xs text-teal-400 animate-in fade-in slide-in-from-left-2">
-                      <ShieldCheck className="h-4 w-4" />
-                      <span>{formData.exemptionDetails.message} (Reduction Applied)</span>
-                    </div>
+                    <motion.div 
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      className="p-4 bg-teal-500/10 border border-teal-500/20 rounded-2xl space-y-2 mt-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-sm font-bold text-teal-400">
+                          <Badge className="bg-teal-500 text-teal-950 border-none text-[10px] uppercase font-black">{formData.exemptionDetails.type}</Badge>
+                          <span>Verification Successful</span>
+                        </div>
+                        <ShieldCheck className="h-4 w-4 text-teal-400" />
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed italic">"{formData.exemptionDetails.message}"</p>
+                      <div className="flex gap-4 pt-2 border-t border-teal-500/10 mt-2">
+                        <div>
+                          <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Duty Reduction</p>
+                          <p className="text-xs font-bold text-white">{formData.exemptionDetails.dutyReduction}% Off</p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">SST Reduction</p>
+                          <p className="text-xs font-bold text-white">{formData.exemptionDetails.sstReduction}% Off</p>
+                        </div>
+                      </div>
+                    </motion.div>
                   )}
                 </div>
 

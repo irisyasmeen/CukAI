@@ -22,40 +22,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     return onAuthStateChanged(auth, async (user) => {
-      setUser(user);
-      if (user) {
-        const path = `users/${user.uid}`;
-        try {
-          const userDoc = await getDoc(doc(db, "users", user.uid));
-          if (userDoc.exists()) {
-            setProfile(userDoc.data() as UserProfile);
-          } else {
-            const newProfile: UserProfile = {
-              uid: user.uid,
-              displayName: user.displayName,
-              email: user.email,
-              photoURL: user.photoURL,
-              role: "user",
-            };
-            await setDoc(doc(db, "users", user.uid), {
-              ...newProfile,
-              createdAt: new Date().toISOString(),
-            });
-            setProfile(newProfile);
-          }
-          setLoading(false);
-        } catch (error) {
-          console.error("Firestore auth error:", error);
-          setLoading(false);
-          // Just log it during startup instead of throwing to avoid blank screen
+      try {
+        setUser(user);
+        if (user) {
+          const path = `users/${user.uid}`;
           try {
-            handleFirestoreError(error, OperationType.GET, path);
-          } catch (e) {
-            console.error("Suppressed handleFirestoreError throw:", e);
+            const userDoc = await getDoc(doc(db, "users", user.uid));
+            if (userDoc.exists()) {
+              setProfile(userDoc.data() as UserProfile);
+            } else {
+              const newProfile: UserProfile = {
+                uid: user.uid,
+                displayName: user.displayName,
+                email: user.email,
+                photoURL: user.photoURL,
+                role: "user",
+              };
+              await setDoc(doc(db, "users", user.uid), {
+                ...newProfile,
+                createdAt: new Date().toISOString(),
+              });
+              setProfile(newProfile);
+            }
+          } catch (error) {
+            console.error("Firestore auth error:", error);
+            // Just log it during startup instead of throwing to avoid blank screen
+            try {
+              handleFirestoreError(error, OperationType.GET, path);
+            } catch (e) {
+              console.error("Suppressed handleFirestoreError throw:", e);
+            }
           }
+        } else {
+          setProfile(null);
         }
-      } else {
-        setProfile(null);
+      } finally {
         setLoading(false);
       }
     });

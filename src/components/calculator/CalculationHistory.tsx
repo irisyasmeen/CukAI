@@ -38,7 +38,7 @@ interface CalculationRecord {
   totalLandedCost: number;
   totalTaxAmount: number;
   cifValue: number;
-  savedAt: Timestamp;
+  createdAt: Timestamp;
   isExemptApplied?: boolean;
   exemptionDetails?: any;
   countryOrigin: string;
@@ -55,7 +55,7 @@ export function CalculationHistory({ onSelect }: { onSelect: (record: Calculatio
     const q = query(
       collection(db, 'calculations'),
       where('userId', '==', user.uid),
-      orderBy('savedAt', 'desc')
+      orderBy('createdAt', 'desc')
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -151,7 +151,7 @@ export function CalculationHistory({ onSelect }: { onSelect: (record: Calculatio
                     </div>
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{record.savedAt ? format(record.savedAt.toDate(), 'dd MMM yyyy') : 'Unknown Date'}</span>
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{record.createdAt ? format(record.createdAt.toDate(), 'dd MMM yyyy') : 'Unknown Date'}</span>
                         {record.isExemptApplied && (
                           <Badge className="bg-teal-500/20 text-teal-400 border-none text-[9px] h-4">EXEMPT</Badge>
                         )}
@@ -212,8 +212,8 @@ export function CalculationDetail({ record, onBack }: { record: any; onBack: () 
                   </div>
                   <div className="text-right">
                     <p className="text-xs font-black text-slate-500 uppercase tracking-widest mb-1">Assessment Date</p>
-                    <p className="text-white font-bold">{record.savedAt ? format(record.savedAt.toDate(), 'MMMM dd, yyyy') : 'Unknown'}</p>
-                    <p className="text-slate-400 text-xs mt-1">{record.savedAt ? format(record.savedAt.toDate(), 'HH:mm:ss') : ''}</p>
+                    <p className="text-white font-bold">{record.createdAt ? format(record.createdAt.toDate(), 'MMMM dd, yyyy') : 'Unknown'}</p>
+                    <p className="text-slate-400 text-xs mt-1">{record.createdAt ? format(record.createdAt.toDate(), 'HH:mm:ss') : ''}</p>
                   </div>
                 </div>
              </CardHeader>
