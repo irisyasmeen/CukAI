@@ -8,7 +8,11 @@ service cloud.firestore {
 
     // 0.1 Context-Aware Helpers
     function isSignedIn() {
-      return request.auth != null && request.auth.token.email_verified == true;
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {
@@ -37,8 +41,9 @@ service cloud.firestore {
     }
 
     function isValidCalculation(data) {
-      return data.keys().hasAll(['userId', 'productName', 'hsCode', 'hsDescription', 'cifValue', 'importDutyRate', 'sstRate', 'exciseDutyRate', 'countryOrigin', 'importDutyAmount', 'exciseDutyAmount', 'sstAmount', 'totalTaxAmount', 'totalLandedCost', 'saveType', 'createdAt']) &&
-             data.keys().size() == 16 &&
+      // 21 fields total now
+      return data.keys().hasAll(['userId', 'productName', 'hsCode', 'hsDescription', 'hsRequirements', 'hsTradeAgreements', 'cifValue', 'importDutyRate', 'sstRate', 'exciseDutyRate', 'countryOrigin', 'exemptionNumber', 'isExemptApplied', 'exemptionDetails', 'importDutyAmount', 'exciseDutyAmount', 'sstAmount', 'totalTaxAmount', 'totalLandedCost', 'saveType', 'createdAt']) &&
+             data.keys().size() == 21 &&
              data.userId == request.auth.uid &&
              data.productName is string && data.productName.size() <= 1024 &&
              data.hsCode is string && data.hsCode.size() <= 32 &&
@@ -68,8 +73,8 @@ service cloud.firestore {
     match /calculations/{calcId} {
       allow get: if isSignedIn() && existing().userId == request.auth.uid;
       allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && isValidCalculation(incoming()) && isValidId(calcId);
-      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerified() && isValidCalculation(incoming()) && isValidId(calcId);
+      allow delete: if isVerified() && existing().userId == request.auth.uid;
     }
 
     // 3. Chat Messages (Future proofing)

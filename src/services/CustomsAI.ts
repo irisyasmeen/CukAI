@@ -1,6 +1,17 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+let genAI: GoogleGenAI | null = null;
+
+function getAI() {
+  if (!genAI) {
+    const apiKey = process.env.GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY;
+    if (!apiKey) {
+      console.warn("GEMINI_API_KEY is not set. AI features will be disabled.");
+    }
+    genAI = new GoogleGenAI({ apiKey: apiKey || "MISSING" });
+  }
+  return genAI;
+}
 
 export interface HSCodeSuggestion {
   code: string;
@@ -19,6 +30,7 @@ export interface CustomsRisk {
 
 export const CustomsAIService = {
   async suggestHSCode(query: string): Promise<HSCodeSuggestion[]> {
+    const ai = getAI();
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
       contents: `Perform a Malaysian HS code search for the following query: "${query}". 
@@ -67,6 +79,7 @@ export const CustomsAIService = {
   },
 
   async explainCalculation(calcData: any, language: "en" | "bm" = "en") {
+    const ai = getAI();
     const prompt = `Explain the import tax calculation for ${calcData.productName} (HS Code: ${calcData.hsCode}) from ${calcData.countryOrigin}. CIF Value: MYR ${calcData.cifValue}. Import Duty: MYR ${calcData.importDutyAmount}. SST: MYR ${calcData.sstAmount}. Total: MYR ${calcData.totalLandedCost}. Explain in ${language === "en" ? "English" : "Bahasa Melayu"} in a friendly, conversational "Explain Like Human" mode.`;
     
     const response = await ai.models.generateContent({
@@ -78,6 +91,7 @@ export const CustomsAIService = {
   },
 
   async checkCompliance(calcData: any): Promise<CustomsRisk[]> {
+     const ai = getAI();
      const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
       contents: `Check customs compliance for importing ${calcData.productName} (HS: ${calcData.hsCode}) to Malaysia from ${calcData.countryOrigin}. Identify required permits (SIRIM, MAQIS, MCMC, etc.) or restrictions.`,
@@ -106,6 +120,7 @@ export const CustomsAIService = {
   },
 
   async scanInvoice(base64Image: string) {
+     const ai = getAI();
      const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
       contents: [
@@ -136,6 +151,7 @@ export const CustomsAIService = {
   },
 
   async validateExemption(exemptionNumber: string, hsCode: string) {
+     const ai = getAI();
      const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
       contents: `Validate Malaysian tax exemption certificate #${exemptionNumber} for HS Code ${hsCode}. Determine if it's a valid LMW, Sales Tax Exemption (Schedule C), or MIDA exemption. Return a JSON object with:
